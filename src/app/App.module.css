@@ -1,0 +1,16 @@
+.shell {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  color: var(--accent);
+}
+
+.tagline {
+  color: var(--muted);
+}

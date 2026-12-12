@@ -1,0 +1,7 @@
+{
+  "name": "TippyTopTen",
+  "dockerComposeFile": "../docker-compose.yml",
+  "service": "web",
+  "workspaceFolder": "/app",
+  "forwardPorts": [5173]
+}

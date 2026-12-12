@@ -1,0 +1,15 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Typecheck, lint, unit tests and content validation
+        run: docker compose run --rm test
+      - name: End-to-end tests
+        run: docker compose run --rm e2e

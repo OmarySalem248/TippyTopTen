@@ -1,0 +1,23 @@
+# TippyTopTen: rules for the coding agent
+
+The full spec is `TippyTopTen architecture and roadmap.md`. Read it before starting a milestone.
+
+1. **Work one milestone at a time, in order.** Don't start the next milestone until the current one's "Done when" passes. Stop and report when a milestone is done.
+2. **Keep `src/core` pure.** No React, DOM, Node or Deno APIs, no `window`, `localStorage` or `Date.now()` inside it. Pass the current date in as an argument. The edge functions depend on this. (ESLint enforces part of this.)
+3. **Never send an answer to the browser before it is earned.** Only `/guess` (one answer, on a hit) and `/reveal` (after the round) return answer names or values. Add a test for any new endpoint that proves it leaks nothing.
+4. **Never invent statistics.** Every number in `content/` must come from the cited source URL. When real data can't be fetched, create clearly fake sample categories (`"sample": true`, titles like "Sample: Fruit by made-up popularity") and say so. Sample categories never go into the production schedule. Importers may only pull from sources marked approved in `facts.sources`, and never scrape a site whose terms forbid it.
+5. **Schema changes go through migrations.** Never edit the database by hand; add a new file in `supabase/migrations/`.
+6. **Tests before UI.** Any change to matching, scoring, caching or streak logic needs a test in the same commit.
+7. **Point values live only in `src/config/scoring.ts`.** No magic numbers in components or functions.
+8. **Keep dependencies few.** Ask before adding any runtime dependency beyond React, Zod, `@supabase/supabase-js` and the fuzzy-match helper you write yourself.
+9. **`npm run check` must be green inside the test container (`docker compose run --rm test`)** before every commit.
+10. **When a spec point is unclear, use the default in Open decisions (in the spec) and note it in the PR,** rather than stopping.
+
+## Commands
+
+- `docker compose up web`: app at http://localhost:5173 with hot reload
+- `docker compose run --rm test`: typecheck, lint, format check, unit tests, content validation
+- `docker compose run --rm e2e`: Playwright
+- `docker compose --profile preview up preview`: production build at http://localhost:8080
+- `npm run up` / `npm run down`: local Supabase stack plus the web container
+- The Supabase CLI is a dev dependency; run it as `npx supabase ...`. Its config is `supabase/config.jsonc` (CLI v3 format).

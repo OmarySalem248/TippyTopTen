@@ -1,0 +1,34 @@
+services:
+  web:
+    build: { context: ., target: dev }
+    ports: ["5173:5173"]
+    volumes: [".:/app", "/app/node_modules"] # keep the container's Linux node_modules
+    env_file:
+      - path: .env.local # VITE_SUPABASE_URL=http://localhost:54321
+        required: false
+    environment:
+      CHOKIDAR_USEPOLLING: "1" # hot reload through Docker Desktop bind mounts
+
+  test:
+    build: { context: ., target: dev }
+    command: npm run check
+    volumes: [".:/app", "/app/node_modules"]
+    environment:
+      SUPABASE_URL: http://host.docker.internal:54321
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  e2e:
+    # Keep this tag equal to the exact @playwright/test version in package.json.
+    image: mcr.microsoft.com/playwright:v1.66.0-noble
+    working_dir: /app
+    volumes: [".:/app", "/app/node_modules"]
+    command: sh -c "npm ci && npx playwright test"
+    environment:
+      CI: "1"
+      VITE_SUPABASE_URL: http://host.docker.internal:54321
+    extra_hosts: ["host.docker.internal:host-gateway"]
+
+  preview:
+    profiles: ["preview"]
+    build: { context: ., target: prod }
+    ports: ["8080:80"]
