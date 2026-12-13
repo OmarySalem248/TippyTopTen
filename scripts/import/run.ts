@@ -34,22 +34,20 @@ if (values.save) {
 const sql = connect();
 try {
   const s = await sql.begin((tx) => importWikidataFilms(tx, payload, today));
-  if (s.skipped) {
-    console.log("No-op: this exact response was already imported.");
-  } else {
-    console.log(`Import #${s.importId} done.`);
-    console.log(`  films created:      ${s.created}`);
-    console.log(`  films matched:      ${s.matched} (${s.updated} updated)`);
-    console.log(`  aliases added:      ${s.aliasesAdded}`);
-    console.log(`  observations added: ${s.observationsAdded}`);
-    console.log(`  rows rejected:      ${s.rejected.length}`);
-    const reasons = new Map<string, number>();
-    for (const r of s.rejected) {
-      const key = r.reason.replace(/^statement \S+: /, "");
-      reasons.set(key, (reasons.get(key) ?? 0) + 1);
-    }
-    for (const [reason, n] of reasons) console.log(`    ${n} x ${reason}`);
+  const again = s.alreadyStored ? " (response already stored; reprocessed)" : "";
+  console.log(`Import #${s.importId} done${again}.`);
+  console.log(`  films created:          ${s.created}`);
+  console.log(`  films matched:          ${s.matched} (${s.updated} updated)`);
+  console.log(`  aliases added:          ${s.aliasesAdded}`);
+  console.log(`  observations added:     ${s.observationsAdded}`);
+  console.log(`  observations corrected: ${s.observationsCorrected}`);
+  console.log(`  rows rejected:          ${s.rejected.length}`);
+  const reasons = new Map<string, number>();
+  for (const r of s.rejected) {
+    const key = r.reason.replace(/^statement \S+: /, "");
+    reasons.set(key, (reasons.get(key) ?? 0) + 1);
   }
+  for (const [reason, n] of reasons) console.log(`    ${n} x ${reason}`);
 } finally {
   await sql.end();
 }

@@ -99,6 +99,20 @@ describe("publishCategory", () => {
     });
   });
 
+  it("keeps frozen answers when a figure is corrected afterwards", async () => {
+    await inRollback(async (tx) => {
+      await importWikidataFilms(tx, fixture, FETCHED_ON);
+      await publishCategory(tx, question, await previewCategory(tx, question, FETCHED_ON));
+      await tx`
+        update facts.observations set value = 1
+        where entity_id = ${await entityId(tx, "Q24871")}`;
+      const [avatar] = await tx`
+        select value::float8 as value from answers
+        where category_id = 'box-office-all-time-2026-12-13' and rank = 1`;
+      expect(avatar!.value).toBe(2847379794);
+    });
+  });
+
   it("refuses to refreeze the same date", async () => {
     await inRollback(async (tx) => {
       await importWikidataFilms(tx, fixture, FETCHED_ON);

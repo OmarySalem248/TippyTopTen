@@ -34,19 +34,23 @@ async function runSparql(query: string): Promise<SparqlJson> {
 }
 
 export async function fetchWikidataFilms(): Promise<WikidataFilmsPayload> {
-  const statements = await runSparql(STATEMENTS_QUERY);
-  const details = await runSparql(detailsQuery(filmQids(statements)));
+  // The query service can serve a cached result for an identical query text, which hides
+  // recent edits. A timestamp comment makes each fetch a new query.
+  const fresh = `\n# fetched ${new Date().toISOString()}`;
+  const statements = await runSparql(STATEMENTS_QUERY + fresh);
+  const details = await runSparql(detailsQuery(filmQids(statements)) + fresh);
   return canonicalize({ statements, details });
 }
 
 export interface ImportSummary {
-  skipped: boolean; // true when this exact response was already imported
+  alreadyStored: boolean; // this exact response was imported before and was reprocessed
   importId: string | null;
   created: number;
   matched: number;
   updated: number;
   aliasesAdded: number;
   observationsAdded: number;
+  observationsCorrected: number; // same film, date and source, new value
   rejected: Rejection[];
 }
 
@@ -64,25 +68,36 @@ export async function importWikidataFilms(
   const canonical = canonicalize(payload);
   const checksum = createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
   const summary: ImportSummary = {
-    skipped: false,
+    alreadyStored: false,
     importId: null,
     created: 0,
     matched: 0,
     updated: 0,
     aliasesAdded: 0,
     observationsAdded: 0,
+    observationsCorrected: 0,
     rejected: [],
   };
 
-  const [raw] = await tx`
-    insert into facts.raw_imports (source_id, checksum, payload)
-    values (${SOURCE_ID}, ${checksum}, ${tx.json(canonical as never)})
-    on conflict (source_id, checksum) do nothing
-    returning id`;
-  if (!raw) return { ...summary, skipped: true };
-  summary.importId = raw.id as string;
+  // The same response is stored once. Seeing it again reprocesses it under its original
+  // import id and fetch date; every write below is idempotent, so that is safe.
+  const [stored] = await tx`
+    select id, fetched_at::date::text as fetched_on from facts.raw_imports
+    where source_id = ${SOURCE_ID} and checksum = ${checksum}`;
+  let asOfFetch = fetchedOn;
+  if (stored) {
+    summary.alreadyStored = true;
+    summary.importId = stored.id as string;
+    asOfFetch = stored.fetched_on as string;
+  } else {
+    const [raw] = await tx`
+      insert into facts.raw_imports (source_id, fetched_at, checksum, payload)
+      values (${SOURCE_ID}, ${fetchedOn}, ${checksum}, ${tx.json(canonical as never)})
+      returning id`;
+    summary.importId = raw!.id as string;
+  }
 
-  const { films, rejected } = parseWikidataFilms(canonical, fetchedOn);
+  const { films, rejected } = parseWikidataFilms(canonical, asOfFetch);
   summary.rejected = rejected;
 
   for (const film of films) {
@@ -126,15 +141,21 @@ export async function importWikidataFilms(
       summary.aliasesAdded += added.count;
     }
 
+    // A new date adds a row. The same source giving a different value for the same date is a
+    // correction of that figure, so it replaces the row. Frozen answers are copies and never change.
     for (const obs of film.observations) {
       const detail = { wikidata_statements: obs.statementIds, undated: obs.undated };
-      const added = await tx`
+      const [row] = await tx`
         insert into facts.observations
           (entity_id, metric_key, value, region, period_end, detail, source_id, import_id)
         values (${entityId}, ${METRIC}, ${obs.value}, 'WORLD', ${obs.periodEnd},
                 ${tx.json(detail)}, ${SOURCE_ID}, ${summary.importId})
-        on conflict (entity_id, metric_key, region, period_end, source_id) do nothing`;
-      summary.observationsAdded += added.count;
+        on conflict (entity_id, metric_key, region, period_end, source_id) do update
+          set value = excluded.value, detail = excluded.detail, import_id = excluded.import_id
+          where facts.observations.value is distinct from excluded.value
+        returning (xmax = 0) as inserted`;
+      if (row?.inserted) summary.observationsAdded++;
+      else if (row) summary.observationsCorrected++;
     }
   }
 

@@ -45,27 +45,61 @@ describe("wikidata films import", () => {
   it("imports the fixture and creates no duplicates when run again", async () => {
     await inRollback(async (tx) => {
       const first = await importWikidataFilms(tx, fixture, FETCHED_ON);
-      expect(first.skipped).toBe(false);
+      expect(first.alreadyStored).toBe(false);
       expect(first.created).toBe(33);
       const counts = await Promise.all(CONTENT_TABLES.map((t) => count(tx, t)));
 
       const second = await importWikidataFilms(tx, fixture, FETCHED_ON);
-      expect(second.skipped).toBe(true);
+      expect(second).toMatchObject({
+        alreadyStored: true,
+        importId: first.importId,
+        created: 0,
+        observationsAdded: 0,
+        observationsCorrected: 0,
+      });
       expect(await Promise.all(CONTENT_TABLES.map((t) => count(tx, t)))).toEqual(counts);
+    });
+  });
+
+  it("reprocesses a stored response under its original fetch date", async () => {
+    await inRollback(async (tx) => {
+      await importWikidataFilms(tx, fixture, FETCHED_ON);
+      const counts = await Promise.all(CONTENT_TABLES.map((t) => count(tx, t)));
+      // Seen again a day later: undated figures keep the original date, so nothing new appears.
+      const again = await importWikidataFilms(tx, fixture, "2026-12-14");
+      expect(again).toMatchObject({ alreadyStored: true, observationsAdded: 0 });
+      expect(await Promise.all(CONTENT_TABLES.map((t) => count(tx, t)))).toEqual(counts);
+    });
+  });
+
+  it("treats a new value for the same film, date and source as a correction", async () => {
+    await inRollback(async (tx) => {
+      await importWikidataFilms(tx, fixture, FETCHED_ON);
+      // Ne Zha 2's figure is undated, so it is stored under the fetch date.
+      const fixed = structuredClone(fixture);
+      for (const b of fixed.statements.results.bindings) {
+        if (b.film!.value.endsWith("/Q131937861")) b.amount!.value = "2300000000";
+      }
+      const s = await importWikidataFilms(tx, fixed, FETCHED_ON);
+      expect(s).toMatchObject({
+        alreadyStored: false,
+        observationsAdded: 0,
+        observationsCorrected: 1,
+      });
+      const rows = await tx`
+        select o.value::float8 as value from facts.observations o
+        join facts.external_ids x on x.entity_id = o.entity_id and x.value = 'Q131937861'`;
+      expect(rows.map((r) => r.value)).toEqual([2300000000]);
     });
   });
 
   it("matches existing films by Wikidata id when the response changes", async () => {
     await inRollback(async (tx) => {
       await importWikidataFilms(tx, fixture, FETCHED_ON);
-      // The identical response fetched a day later is still a no-op.
-      expect(await importWikidataFilms(tx, fixture, "2026-12-14")).toMatchObject({ skipped: true });
-
-      // A changed response is a new raw import that matches the same films.
       const changed = structuredClone(fixture);
       changed.statements.results.bindings.pop();
       const s = await importWikidataFilms(tx, changed, "2026-12-14");
-      expect(s.skipped).toBe(false);
+      expect(s.alreadyStored).toBe(false);
       expect(s.created).toBe(0);
       expect(s.matched).toBeGreaterThan(30);
       expect(await count(tx, "facts.entities")).toBe(33);
