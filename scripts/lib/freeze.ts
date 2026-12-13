@@ -33,8 +33,9 @@ export function formatUsd(value: number): string {
 }
 
 /**
- * Per entity, the latest approved figure at or before asOf from the most trusted source that
- * has one (lowest facts.sources.priority; fallback sources only fill gaps), ranked by value.
+ * Per entity, the most recent approved figure at or before asOf, ranked by value. A figure its
+ * source gave no date for (stamped with the fetch day) loses to a dated one; on the same date,
+ * the source with the lowest facts.sources.priority wins.
  * Kind, ranking view and tie-break column come from the question and the registry,
  * never from free text.
  */
@@ -68,7 +69,8 @@ export async function previewCategory(
       where r.metric_key = ${question.metricKey}
         and r.region = ${question.region}
         and r.period_end <= ${asOf}
-      order by r.entity_id, s.priority, r.period_end desc, r.value desc
+      order by r.entity_id, coalesce((r.detail ->> 'undated')::boolean, false),
+               r.period_end desc, s.priority, r.value desc
     )
     select l.entity_id, l.name, l.value::float8 as value, l.period_end::text as period_end,
            l.source_id, x.value as qid,

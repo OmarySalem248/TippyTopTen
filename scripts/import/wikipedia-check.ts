@@ -1,9 +1,9 @@
 // Cross-checks a metric against its Wikipedia list (see WIKIPEDIA_LISTS). Run it after any
-// importer that feeds that metric. It is a fallback, not an override:
-// - every listed figure is stored as a Wikipedia observation, which the freeze uses only when
-//   no higher-priority source has a figure for that entity;
+// importer that feeds that metric:
+// - every listed figure is stored as a dated Wikipedia observation; the freeze uses the most
+//   recent figure from any approved source (see previewCategory);
 // - entities missing from the database are created (linked by their Wikidata item);
-// - the report lists gaps the primary sources had and figures that disagree, to fix upstream.
+// - the report lists gaps the other sources had and figures that disagree with them.
 import { normalize } from "../../src/core/normalize.ts";
 import type { Tx } from "../lib/db.ts";
 import { requireApprovedSource, storeRawImport } from "../lib/rawImports.ts";
@@ -181,7 +181,7 @@ export function formatReport(r: CheckReport, formatValue: (n: number) => string)
   section("missing from the database, added from Wikipedia", r.created);
   section("no figure from other sources, Wikipedia fills the gap", r.gaps);
   section(
-    `figures more than ${DISAGREEMENT_RATIO * 100}% apart (the other source is used; fix it upstream)`,
+    `figures more than ${DISAGREEMENT_RATIO * 100}% apart (the most recent is used)`,
     r.disagreements.map(
       (d) =>
         `${d.name}: Wikipedia ${formatValue(d.wikipedia)}, ${d.otherSource} ${formatValue(d.other)} as of ${d.otherAsOf}`,

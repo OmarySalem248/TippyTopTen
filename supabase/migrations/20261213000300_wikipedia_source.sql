@@ -1,6 +1,6 @@
--- Wikipedia lists as a second, fallback source: they fill gaps the primary source has and
--- flag figures that disagree. When several approved sources have a figure for the same
--- entity, the freeze uses the source with the lowest priority number.
+-- Wikipedia lists as a second source: they fill gaps the primary source has and flag figures
+-- that disagree. The freeze uses the most recent figure; when two approved sources have one for
+-- the same date, the source with the lowest priority number wins.
 alter table facts.sources add column priority smallint not null default 100;
 
 update facts.sources set priority = 10 where id = 'wikidata';

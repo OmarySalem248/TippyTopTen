@@ -87,19 +87,52 @@ describe("checkAgainstWikipedia", () => {
   });
 });
 
-describe("freezing with a fallback source", () => {
-  it("prefers the primary source and uses Wikipedia only to fill gaps", async () => {
+describe("freezing with two sources", () => {
+  const row = async (tx: Tx, qid: string) =>
+    (await previewCategory(tx, question, FETCHED_ON)).rows.find((r) => r.qid === qid)!;
+
+  it("uses the most recent figure, whichever source it comes from", async () => {
     await inRollback(async (tx) => {
       await importWikidataFilms(tx, fixture, FETCHED_ON);
       await check(tx);
+      // Wikidata's Titanic figure is dated 2020; Wikipedia's is from today.
+      expect(await row(tx, "Q44578")).toMatchObject({
+        sourceId: "wikipedia",
+        value: 2_257_906_828,
+      });
+      // Not in the Wikidata sample at all, so Wikipedia fills the gap.
+      expect(await row(tx, wikipedia.qids["Spider-Man: Brand New Day"]!)).toMatchObject({
+        sourceId: "wikipedia",
+        value: 2_535_300_626,
+      });
+    });
+  });
+
+  it("prefers a dated figure to one its source gave no date for", async () => {
+    await inRollback(async (tx) => {
+      await importWikidataFilms(tx, fixture, FETCHED_ON);
+      await check(tx);
+      const [undated] = await tx`
+        select count(*)::int as n from facts.observations
+        where source_id = 'wikidata' and period_end = ${FETCHED_ON} and detail ->> 'undated' = 'true'`;
+      expect(undated!.n).toBeGreaterThan(0); // same day as Wikipedia's, but not really dated
       const rows = (await previewCategory(tx, question, FETCHED_ON)).rows;
-      const titanic = rows.find((r) => r.name === "Titanic")!;
-      expect(titanic.sourceId).toBe("wikidata");
-      expect(titanic.value).toBeLessThan(2_257_906_828);
-      // Not in the Wikidata sample at all, so its figure comes from Wikipedia.
-      expect(rows.find((r) => r.qid === wikipedia.qids["Spider-Man: Brand New Day"])).toMatchObject(
-        { sourceId: "wikipedia", value: 2_535_300_626 },
-      );
+      const listed = new Set(Object.values(wikipedia.qids));
+      for (const r of rows.filter((r) => listed.has(r.qid!))) expect(r.sourceId).toBe("wikipedia");
+    });
+  });
+
+  it("breaks a same-day tie between dated figures by source priority", async () => {
+    await inRollback(async (tx) => {
+      await importWikidataFilms(tx, fixture, FETCHED_ON);
+      await check(tx);
+      await tx`
+        insert into facts.observations (entity_id, metric_key, value, region, period_end, source_id)
+        select entity_id, 'box_office_usd', 2000000000, 'WORLD', ${FETCHED_ON}, 'wikidata'
+        from facts.external_ids where system = 'wikidata' and value = 'Q44578'
+        on conflict (entity_id, metric_key, region, period_end, source_id)
+          do update set value = excluded.value, detail = '{}'`;
+      expect(await row(tx, "Q44578")).toMatchObject({ sourceId: "wikidata", value: 2_000_000_000 });
     });
   });
 });
