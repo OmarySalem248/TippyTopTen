@@ -1,5 +1,31 @@
 /* Stage at night: an indigo board lit by marquee colours.
    Tier colours match the share grid: amber 1–5, green 6–10, lilac 11–20, red strikes. */
+/* Self-hosted (SIL OFL 1.1, licences in public/fonts), so players never contact a font CDN. */
+@font-face {
+  font-family: "Big Shoulders Display";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/big-shoulders-display-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Big Shoulders Display";
+  font-weight: 900;
+  font-display: swap;
+  src: url("/fonts/big-shoulders-display-latin-900-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Atkinson Hyperlegible";
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2");
+}
+
 :root {
   --stage: #17153b;
   --stage-raised: #1f1c4f;

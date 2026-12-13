@@ -80,9 +80,15 @@ test("plays a full day", async ({ page }) => {
 });
 
 test("fits a 360 px wide screen without sideways scrolling", async ({ page }) => {
+  const fontHosts: string[] = [];
+  page.on("request", (r) => r.resourceType() === "font" && fontHosts.push(new URL(r.url()).host));
   await page.setViewportSize({ width: 360, height: 740 });
   await page.goto(`/?date=${DATE}`);
   await expect(page.getByLabel("Your guess")).toBeVisible(FIRST_LOAD);
+  // Fonts are self-hosted: none come from another site.
+  await page.evaluate(() => document.fonts.ready);
+  expect(fontHosts.length).toBeGreaterThan(0);
+  expect(new Set(fontHosts)).toEqual(new Set([new URL(page.url()).host]));
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
