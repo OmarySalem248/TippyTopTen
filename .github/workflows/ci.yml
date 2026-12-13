@@ -25,9 +25,13 @@ jobs:
         run: npx supabase start
       - name: Database tests
         run: npm run test:db
-      - name: Serve edge functions
+      # One step, so the serve process lives until the tests finish. Its log goes outside the
+      # repo: serve restarts the runtime when files in the project change.
+      - name: Serve edge functions, then API and end-to-end tests
         run: |
-          nohup npx supabase functions serve --no-verify-jwt > functions.log 2>&1 &
+          log="$RUNNER_TEMP/functions.log"
+          npx supabase functions serve --no-verify-jwt > "$log" 2>&1 &
+          serve=$!
           # Wait for answers only our code gives (the gateway never sends 403 or 400), which also
           # boots every function: a future date is refused, an empty body is a bad request.
           base=http://localhost:54321/functions/v1
@@ -37,24 +41,23 @@ jobs:
               [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$base/$f")" = 400 ] || return 1
             done
           }
+          up=no
           for i in $(seq 1 90); do
-            if ready; then echo "functions up after ${i} tries"; exit 0; fi
+            if ready; then up=yes; echo "functions up after ${i} tries"; break; fi
             sleep 2
           done
-          cat functions.log; exit 1
-      - name: API tests
-        run: npm run test:api
-      - name: End-to-end tests (play a fixture day)
-        run: docker compose run --rm e2e
-      - name: Function logs
-        if: failure()
-        run: |
-          cat functions.log
-          { docker ps -a --format '{{.Names}} {{.Status}}' | grep -i edge; \
-            docker logs supabase_edge_runtime_tippytopten 2>&1; } > runtime.log || true
-          cat runtime.log
-          # Also as warning annotations (failed tests use up the error quota), readable without
-          # opening the full job log.
-          tail -c 8000 runtime.log | sed 's/%/%25/g; s/\r//g; s/\x1b\[[0-9;]*m//g' > tail.txt
-          split -b 2000 tail.txt part-
-          for p in part-*; do echo "::warning title=edge runtime log $p::$(awk '{printf "%s%%0A", $0}' "$p")"; done
+          status=1
+          if [ "$up" = yes ]; then
+            npm run test:api && docker compose run --rm e2e && status=0
+          fi
+          if [ "$status" != 0 ]; then
+            cat "$log"
+            # Also as warning annotations (failed tests use up the error quota).
+            tail -c 6000 "$log" | sed 's/%/%25/g; s/\r//g; s/\x1b\[[0-9;]*m//g' > "$RUNNER_TEMP/tail.txt"
+            split -b 2000 "$RUNNER_TEMP/tail.txt" "$RUNNER_TEMP/part-"
+            for p in "$RUNNER_TEMP"/part-*; do
+              echo "::warning title=functions log $(basename "$p")::$(awk '{printf "%s%%0A", $0}' "$p")"
+            done
+          fi
+          kill "$serve" || true
+          exit "$status"
