@@ -28,9 +28,17 @@ jobs:
       - name: Serve edge functions
         run: |
           nohup npx supabase functions serve --no-verify-jwt > functions.log 2>&1 &
-          for i in $(seq 1 60); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:54321/functions/v1/puzzle?date=2000-01-01" || true)
-            if [ "$code" != "000" ] && [ "$code" != "502" ] && [ "$code" != "503" ]; then echo "functions up ($code)"; exit 0; fi
+          # Wait for answers only our code gives (the gateway never sends 403 or 400), which also
+          # boots every function: a future date is refused, an empty body is a bad request.
+          base=http://localhost:54321/functions/v1
+          ready() {
+            [ "$(curl -s -o /dev/null -w '%{http_code}' "$base/puzzle?date=2999-01-01")" = 403 ] || return 1
+            for f in guess reveal result; do
+              [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' "$base/$f")" = 400 ] || return 1
+            done
+          }
+          for i in $(seq 1 90); do
+            if ready; then echo "functions up after ${i} tries"; exit 0; fi
             sleep 2
           done
           cat functions.log; exit 1
