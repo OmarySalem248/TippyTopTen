@@ -1,8 +1,8 @@
 // Wikidata films importer: fetch box office figures, store the raw response,
 // resolve films by Wikidata id, and add one observation per dated figure.
-import { createHash } from "node:crypto";
 import { normalize } from "../../src/core/normalize.ts";
 import type { Tx } from "../lib/db.ts";
+import { requireApprovedSource, storeRawImport } from "../lib/rawImports.ts";
 import {
   STATEMENTS_QUERY,
   canonicalize,
@@ -60,16 +60,15 @@ export async function importWikidataFilms(
   payload: WikidataFilmsPayload,
   fetchedOn: string,
 ): Promise<ImportSummary> {
-  const [source] = await tx`select approved from facts.sources where id = ${SOURCE_ID}`;
-  if (!source?.approved) {
-    throw new Error(`Source '${SOURCE_ID}' is not approved in facts.sources; refusing to import.`);
-  }
+  await requireApprovedSource(tx, SOURCE_ID);
 
   const canonical = canonicalize(payload);
-  const checksum = createHash("sha256").update(JSON.stringify(canonical)).digest("hex");
+  // The same response is stored once; seeing it again reprocesses it under its original
+  // import id and fetch date. Every write below is idempotent, so that is safe.
+  const stored = await storeRawImport(tx, SOURCE_ID, canonical, fetchedOn);
   const summary: ImportSummary = {
-    alreadyStored: false,
-    importId: null,
+    alreadyStored: stored.alreadyStored,
+    importId: stored.importId,
     created: 0,
     matched: 0,
     updated: 0,
@@ -79,25 +78,7 @@ export async function importWikidataFilms(
     rejected: [],
   };
 
-  // The same response is stored once. Seeing it again reprocesses it under its original
-  // import id and fetch date; every write below is idempotent, so that is safe.
-  const [stored] = await tx`
-    select id, fetched_at::date::text as fetched_on from facts.raw_imports
-    where source_id = ${SOURCE_ID} and checksum = ${checksum}`;
-  let asOfFetch = fetchedOn;
-  if (stored) {
-    summary.alreadyStored = true;
-    summary.importId = stored.id as string;
-    asOfFetch = stored.fetched_on as string;
-  } else {
-    const [raw] = await tx`
-      insert into facts.raw_imports (source_id, fetched_at, checksum, payload)
-      values (${SOURCE_ID}, ${fetchedOn}, ${checksum}, ${tx.json(canonical as never)})
-      returning id`;
-    summary.importId = raw!.id as string;
-  }
-
-  const { films, rejected } = parseWikidataFilms(canonical, asOfFetch);
+  const { films, rejected } = parseWikidataFilms(canonical, stored.fetchedOn);
   summary.rejected = rejected;
 
   for (const film of films) {

@@ -20,6 +20,8 @@ class Rollback extends Error {}
 export async function inRollback(fn: (tx: Tx) => Promise<void>) {
   try {
     await sql.begin(async (tx) => {
+      await tx`delete from results`;
+      await tx`delete from daily_puzzles`;
       await tx`delete from categories`;
       await tx`delete from facts.entities`;
       await tx`delete from facts.raw_imports`;

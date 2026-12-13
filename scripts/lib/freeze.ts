@@ -33,7 +33,8 @@ export function formatUsd(value: number): string {
 }
 
 /**
- * Latest approved figure per entity at or before asOf, ranked by value.
+ * Per entity, the latest approved figure at or before asOf from the most trusted source that
+ * has one (lowest facts.sources.priority; fallback sources only fill gaps), ranked by value.
  * Kind, ranking view and tie-break column come from the question and the registry,
  * never from free text.
  */
@@ -67,7 +68,7 @@ export async function previewCategory(
       where r.metric_key = ${question.metricKey}
         and r.region = ${question.region}
         and r.period_end <= ${asOf}
-      order by r.entity_id, r.period_end desc, r.value desc
+      order by r.entity_id, s.priority, r.period_end desc, r.value desc
     )
     select l.entity_id, l.name, l.value::float8 as value, l.period_end::text as period_end,
            l.source_id, x.value as qid,

@@ -21,7 +21,8 @@ The full spec is `TippyTopTen architecture and roadmap.md`. Read it before start
 - `docker compose --profile preview up preview`: production build at http://localhost:8080
 - `npm run up` / `npm run down`: local Supabase stack plus the web container
 - `npm run db:reset`: rebuild the local database from `supabase/migrations/` (wipes local data)
-- `npm run import -- wikidata-films` (or `docker compose run --rm import wikidata-films`): fetch and import films
+- `npm run import -- wikidata-films` (or `docker compose run --rm import wikidata-films`): fetch and import films, then cross-check against Wikipedia
+- `npm run import -- wikipedia <metric_key>`: the Wikipedia cross-check on its own. It fills gaps (Wikipedia is a fallback source; the freeze prefers the lowest `facts.sources.priority`) and reports disagreements to fix upstream. Register new lists in `WIKIPEDIA_LISTS` (`scripts/import/wikipedia.parse.ts`) and new importers' metrics in `IMPORTERS` (`scripts/import/run.ts`).
 - `npm run freeze -- box-office-all-time [--as-of YYYY-MM-DD] [--exclude Q1,Q2] [--publish]`: preview, then freeze a dated top 20
 - `npm run test:db`: database tests against the local stack (each test rolls back)
 - `npm run functions`: serve the edge functions (puzzle, guess, reveal, result) with hot reload at http://localhost:54321/functions/v1/
