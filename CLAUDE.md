@@ -17,7 +17,7 @@ The full spec is `TippyTopTen architecture and roadmap.md`. Read it before start
 
 - `docker compose up web`: app at http://localhost:5173 with hot reload
 - `docker compose run --rm test`: typecheck, lint, format check, unit tests, content validation
-- `docker compose run --rm e2e`: Playwright
+- `docker compose run --rm e2e`: Playwright; plays the fixture day, so it needs the local stack and served functions (`npx supabase start`, `npm run functions`)
 - `docker compose --profile preview up preview`: production build at http://localhost:8080
 - `npm run up` / `npm run down`: local Supabase stack plus the web container
 - `npm run db:reset`: rebuild the local database from `supabase/migrations/` (wipes local data)

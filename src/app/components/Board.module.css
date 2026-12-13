@@ -1,0 +1,157 @@
+.board {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.group {
+  --accent: var(--low);
+  --on-accent: var(--on-low);
+}
+.group[data-tier="top"] {
+  --accent: var(--top);
+  --on-accent: var(--on-top);
+}
+.group[data-tier="mid"] {
+  --accent: var(--mid);
+  --on-accent: var(--on-mid);
+}
+
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.group[data-tier="low"] .tiles {
+  grid-template-columns: 1fr 1fr;
+}
+
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0 0.85rem;
+  border-radius: var(--radius-tile);
+  background: var(--tile);
+  box-shadow: inset 0 0 0 1px var(--tile-edge);
+  overflow: hidden;
+  isolation: isolate;
+}
+.group[data-tier="top"] .tile {
+  min-height: 3.9rem;
+}
+.group[data-tier="low"] .tile {
+  min-height: 2.6rem;
+  gap: 0.5rem;
+  padding: 0 0.6rem;
+}
+
+.rank {
+  flex: none;
+  min-width: 1.6ch;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--step-2);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.group[data-tier="top"] .rank {
+  font-size: var(--step-3);
+}
+.group[data-tier="low"] .rank {
+  font-size: var(--step-1);
+}
+
+.points {
+  margin-left: auto;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+
+.answer {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.group[data-tier="low"] .name {
+  font-size: var(--step--1);
+}
+.value {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--step-1);
+  font-variant-numeric: tabular-nums;
+}
+.group[data-tier="low"] .value {
+  display: none;
+}
+
+/* Found: lit in the tier colour. */
+.tile[data-state="found"] {
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+.tile[data-state="found"] .rank {
+  color: var(--on-accent);
+}
+
+/* Missed (round over): readable but unlit. */
+.tile[data-state="missed"] {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--tile-edge);
+  color: var(--ink-soft);
+}
+.tile[data-state="missed"] .rank {
+  opacity: 0.55;
+}
+
+/* The latest hit flips into view. */
+.tile[data-flip] {
+  animation: flip 520ms cubic-bezier(0.2, 0.7, 0.2, 1.2) both;
+}
+@keyframes flip {
+  from {
+    transform: perspective(600px) rotateX(-90deg);
+  }
+  to {
+    transform: perspective(600px) rotateX(0);
+  }
+}
+
+/* Round over: each tile grows a bar showing its value against #1. */
+.tile[data-final]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: calc(var(--bar) * 100%);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  transform-origin: left;
+  animation: grow 900ms cubic-bezier(0.16, 1, 0.3, 1) var(--delay) both;
+}
+.tile[data-final][data-state="found"]::before {
+  background: color-mix(in srgb, var(--on-accent) 16%, transparent);
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.group[data-tier="low"] .tile[data-final] .value {
+  display: none;
+}

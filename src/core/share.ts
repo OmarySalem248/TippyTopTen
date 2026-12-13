@@ -1,15 +1,12 @@
 // Share text built from state alone. It shows squares, never answers.
+import { tierOf } from "../config/scoring.ts";
 import { scoreDay } from "./scoring.ts";
 import type { CategoryState, DayState } from "./types.ts";
 
 export const SHARE_URL = "tippytopten.example";
 
-const square = (rank: number | null): string => {
-  if (rank === null) return "❌";
-  if (rank <= 5) return "🟨";
-  if (rank <= 10) return "🟩";
-  return "⬜";
-};
+const SQUARES = { top: "🟨", mid: "🟩", low: "⬜" } as const;
+const square = (rank: number | null): string => (rank === null ? "❌" : SQUARES[tierOf(rank)]);
 
 export const shareRow = (category: CategoryState): string => category.sequence.map(square).join("");
 

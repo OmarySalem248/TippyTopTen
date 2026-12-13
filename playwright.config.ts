@@ -4,6 +4,8 @@ const port = 4173;
 
 export default defineConfig({
   testDir: "tests/e2e",
+  // Needs the local Supabase stack and served functions (npm run up, npm run functions).
+  globalSetup: "./tests/e2e/global-setup.ts",
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   use: {

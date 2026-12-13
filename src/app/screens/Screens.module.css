@@ -1,0 +1,90 @@
+.verdict {
+  margin: -0.25rem 0 1rem;
+  font-size: var(--step-1);
+  font-weight: 700;
+}
+
+.actions {
+  position: sticky;
+  bottom: 0;
+  margin: 1.25rem calc(-1 * var(--gutter)) 0;
+  padding: 0.75rem var(--gutter) calc(1rem + env(safe-area-inset-bottom));
+  background: var(--stage);
+  box-shadow: 0 -1.5rem 1.25rem -0.5rem var(--stage);
+}
+
+.primary {
+  width: 100%;
+  height: 3.2rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--top);
+  color: var(--on-top);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--step-1);
+  cursor: pointer;
+}
+
+.summary {
+  margin-top: 2rem;
+}
+
+.summaryTitle {
+  margin: 0 0 1.5rem;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--step-4);
+  line-height: 0.9;
+  color: var(--top);
+}
+
+.rounds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.round {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.2rem 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-tile);
+  background: var(--tile);
+}
+.round[data-soon] {
+  background: transparent;
+  border: 1px dashed var(--tile-edge);
+  color: var(--ink-soft);
+}
+
+.roundLabel {
+  grid-column: 1 / -1;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+.roundTitle {
+  font-weight: 700;
+}
+.roundGrid {
+  grid-column: 1;
+  letter-spacing: 0.1em;
+  line-height: 1.6;
+  word-break: break-all;
+}
+.roundScore {
+  grid-column: 2;
+  grid-row: 2 / span 2;
+  align-self: center;
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--step-2);
+}
+
+.comeBack {
+  margin: 1.5rem 0 2rem;
+  color: var(--ink-soft);
+}

@@ -7,7 +7,7 @@ import {
   RevealResponseSchema,
 } from "../../src/core/schema.ts";
 import { FILMS } from "../unit/fixtures.ts";
-import { API, DATE, FILMS_ID, OTHER_ID, call, sql } from "./setup.ts";
+import { API, DATE, FILMS_ID, OTHER_ID, WORLD_ID, call, sql } from "./setup.ts";
 
 const guess = (text: string, categoryId = FILMS_ID, date = DATE) =>
   call("guess", { date, categoryId, guess: text });
@@ -20,7 +20,8 @@ describe("GET /puzzle", () => {
     expect(puzzle.number).toBe(0);
     expect(puzzle.slots.map((s) => s.theme)).toEqual(["pop-culture", "world", "misc"]);
     expect(puzzle.slots[0]!.category).toMatchObject({ id: FILMS_ID, slots: 20 });
-    expect(puzzle.slots[1]!.category).toBeNull();
+    expect(puzzle.slots[1]!.category).toMatchObject({ id: WORLD_ID });
+    expect(puzzle.slots[2]!.category).toBeNull();
   });
 
   it("contains no answer name, alias or value", async () => {

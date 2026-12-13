@@ -10,6 +10,13 @@ export const SCORING = {
   answersPerCategory: 20,
 };
 
+// Board and share-grid tiers: ranks up to `top` are the top tier, up to `mid` the middle.
+export const TIERS = { top: 5, mid: 10 };
+
+export type Tier = "top" | "mid" | "low";
+export const tierOf = (rank: number): Tier =>
+  rank <= TIERS.top ? "top" : rank <= TIERS.mid ? "mid" : "low";
+
 // A day's slots, in play order. A slot with no content yet is shown as "coming soon".
 export const THEMES = [
   { id: "pop-culture", label: "Pop culture" },

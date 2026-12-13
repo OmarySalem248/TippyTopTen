@@ -1,0 +1,80 @@
+.dock {
+  position: sticky;
+  bottom: 0;
+  margin: 1.25rem calc(-1 * var(--gutter)) 0;
+  padding: 0.5rem var(--gutter) calc(0.8rem + env(safe-area-inset-bottom));
+  background: var(--stage);
+  box-shadow: 0 -1.5rem 1.25rem -0.5rem var(--stage);
+}
+
+.message {
+  min-height: 1.45em;
+  margin: 0 0 0.4rem;
+  font-size: var(--step--1);
+  color: var(--ink-soft);
+}
+.message[data-outcome="hit"] {
+  color: var(--top);
+  font-weight: 700;
+}
+.message[data-outcome="strike"] {
+  color: var(--strike);
+}
+
+.form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 3.1rem;
+  padding: 0 1.1rem;
+  border: 2px solid var(--tile-edge);
+  border-radius: var(--radius-control);
+  background: var(--stage-raised);
+  font-size: var(--step-1);
+}
+.input::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.7;
+}
+.input:focus-visible {
+  outline: none;
+  border-color: var(--top);
+}
+.input[data-outcome="strike"] {
+  border-color: var(--strike);
+}
+
+.submit {
+  flex: none;
+  height: 3.1rem;
+  padding: 0 1.3rem;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--top);
+  color: var(--on-top);
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--step-1);
+  cursor: pointer;
+}
+.submit:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.giveUp {
+  display: block;
+  margin: 0.55rem auto 0;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--step--1);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}

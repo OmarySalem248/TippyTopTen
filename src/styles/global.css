@@ -1,20 +1,40 @@
+/* Stage at night: an indigo board lit by marquee colours.
+   Tier colours match the share grid: amber 1–5, green 6–10, lilac 11–20, red strikes. */
 :root {
-  --bg: #fbfaf7;
-  --fg: #1d1b18;
-  --muted: #6b665e;
-  --accent: #c2410c;
-  font-family: system-ui, sans-serif;
-  color: var(--fg);
-  background: var(--bg);
-}
+  --stage: #17153b;
+  --stage-raised: #1f1c4f;
+  --tile: #25226b;
+  --tile-edge: #3a3690;
+  --ink: #f4f2ff;
+  --ink-soft: #b9b5e3;
+  --top: #f2b33d;
+  --mid: #3fae7f;
+  --low: #c8c5ea;
+  --strike: #e5484d;
+  --on-top: #2a1a00;
+  --on-mid: #04261a;
+  --on-low: #1c1a40;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #161513;
-    --fg: #f1eee8;
-    --muted: #a39d93;
-    --accent: #fb923c;
-  }
+  --font-display: "Big Shoulders Display", "Arial Narrow", sans-serif;
+  --font-body: "Atkinson Hyperlegible", system-ui, sans-serif;
+
+  --step--1: 0.875rem;
+  --step-0: 1rem;
+  --step-1: 1.25rem;
+  --step-2: 1.6rem;
+  --step-3: 2.4rem;
+  --step-4: 3.6rem;
+
+  --gutter: 1rem;
+  --radius-tile: 10px;
+  --radius-control: 999px;
+
+  color-scheme: dark;
+  font-family: var(--font-body);
+  font-size: 100%;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--stage);
 }
 
 * {
@@ -23,6 +43,36 @@
 
 body {
   margin: 0;
-  min-height: 100vh;
-  background: var(--bg);
+  min-height: 100dvh;
+  background: radial-gradient(120% 60% at 50% -10%, #2b2775 0%, transparent 60%), var(--stage);
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--top);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
