@@ -50,8 +50,11 @@ jobs:
         if: failure()
         run: |
           cat functions.log
-          docker logs supabase_edge_runtime_tippytopten > runtime.log 2>&1 || true
+          { docker ps -a --format '{{.Names}} {{.Status}}' | grep -i edge; \
+            docker logs supabase_edge_runtime_tippytopten 2>&1; } > runtime.log || true
           cat runtime.log
-          # Also as an annotation, so the tail is readable without opening the full job log.
-          tail -c 6000 runtime.log | sed 's/%/%25/g; s/\r//g' | awk '{printf "%s%%0A", $0}' > tail.txt
-          echo "::error title=edge runtime log tail::$(cat tail.txt)"
+          # Also as warning annotations (failed tests use up the error quota), readable without
+          # opening the full job log.
+          tail -c 8000 runtime.log | sed 's/%/%25/g; s/\r//g; s/\x1b\[[0-9;]*m//g' > tail.txt
+          split -b 2000 tail.txt part-
+          for p in part-*; do echo "::warning title=edge runtime log $p::$(awk '{printf "%s%%0A", $0}' "$p")"; done
