@@ -48,4 +48,8 @@ jobs:
         run: docker compose run --rm e2e
       - name: Function logs
         if: failure()
-        run: cat functions.log
+        run: |
+          cat functions.log
+          # Also as an annotation, so the tail is readable without opening the full job log.
+          tail -c 4000 functions.log | sed 's/%/%25/g; s/\r//g' | awk '{printf "%s%%0A", $0}' > tail.txt
+          echo "::error title=functions.log tail::$(cat tail.txt)"
