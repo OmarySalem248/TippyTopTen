@@ -7,10 +7,11 @@ import {
   latestPlayableDate,
   puzzleForDate,
   puzzleNumber,
+  type ThemePools,
 } from "../../src/core/daily.ts";
 import type { DailyPuzzle } from "../../src/core/types.ts";
 
-const POOL = ["a", "b", "c", "d", "e", "f", "g", "h"];
+const POOLS: ThemePools = { "pop-culture": ["a", "b", "c", "d", "e"], world: ["w1", "w2", "w3"] };
 const at = (iso: string) => Date.parse(iso);
 
 describe("puzzle number", () => {
@@ -35,33 +36,41 @@ describe("dates", () => {
 });
 
 describe("puzzleForDate", () => {
+  const LAUNCH = "2026-12-13";
+  const fallback = (date: string, pools: ThemePools = POOLS) =>
+    puzzleForDate(date, [], pools, LAUNCH)!;
+
   it("returns the same fallback puzzle for the same date every time", () => {
-    const first = puzzleForDate("2027-03-14", [], POOL);
-    for (let i = 0; i < 5; i++)
-      expect(puzzleForDate("2027-03-14", [], [...POOL].reverse())).toEqual(first);
+    const first = fallback("2027-03-14");
+    const reversed = { "pop-culture": [...POOLS["pop-culture"]!].reverse(), world: POOLS.world };
+    for (let i = 0; i < 5; i++) expect(fallback("2027-03-14", reversed)).toEqual(first);
   });
-  it("picks three different categories from the pool", () => {
-    const { categoryIds } = puzzleForDate("2027-03-14", [], POOL);
-    expect(categoryIds).toHaveLength(3);
-    expect(new Set(categoryIds).size).toBe(3);
-    for (const id of categoryIds) expect(POOL).toContain(id);
+  it("fills one slot per theme, in order, from that theme's pool", () => {
+    const [pop, world, misc] = fallback("2027-03-14").categoryIds;
+    expect(POOLS["pop-culture"]).toContain(pop);
+    expect(POOLS.world).toContain(world);
+    expect(misc).toBeNull(); // no misc content yet
   });
+  it("leaves every slot empty when there is no content", () =>
+    expect(fallback("2027-03-14", {}).categoryIds).toEqual([null, null, null]));
   it("varies the fallback from day to day", () => {
     const picks = new Set(
-      Array.from({ length: 10 }, (_, i) =>
-        puzzleForDate(addDays("2027-01-01", i), [], POOL).categoryIds.join(),
-      ),
+      Array.from({ length: 10 }, (_, i) => fallback(addDays("2027-01-01", i)).categoryIds.join()),
     );
     expect(picks.size).toBeGreaterThan(1);
   });
-  it("prefers the scheduled puzzle", () => {
-    const scheduled: DailyPuzzle = { date: "2027-03-14", number: 92, categoryIds: ["x", "y", "z"] };
-    expect(puzzleForDate("2027-03-14", [scheduled], POOL)).toBe(scheduled);
+  it("prefers the scheduled puzzle, even before launch", () => {
+    const scheduled: DailyPuzzle = {
+      date: "2000-01-01",
+      number: 0,
+      categoryIds: ["x", null, null],
+    };
+    expect(puzzleForDate("2000-01-01", [scheduled], POOLS, LAUNCH)).toBe(scheduled);
   });
+  it("has no fallback before launch", () =>
+    expect(puzzleForDate("2026-12-12", [], POOLS, LAUNCH)).toBeNull());
   it("numbers fallback puzzles from the launch date", () =>
-    expect(puzzleForDate("2026-12-14", [], POOL).number).toBe(2));
-  it("refuses a pool that is too small", () =>
-    expect(() => puzzleForDate("2027-03-14", [], ["a", "b"])).toThrow(/pool/));
+    expect(fallback("2026-12-14").number).toBe(2));
 });
 
 describe("playable dates", () => {

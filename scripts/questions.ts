@@ -1,8 +1,11 @@
 // Reusable questions. Freezing one on a date snapshots that day's top 20 into a new category.
 // These move into the category_templates table when the admin builder lands (M5).
 
+import type { ThemeId } from "../src/config/scoring.ts";
+
 export interface Question {
   id: string;
+  theme: ThemeId; // which daily slot it fills
   title: string;
   unit: string;
   tags: string[];
@@ -16,6 +19,7 @@ export interface Question {
 export const QUESTIONS: Record<string, Question> = {
   "box-office-all-time": {
     id: "box-office-all-time",
+    theme: "pop-culture",
     title: "Highest-grossing films of all time",
     unit: "USD worldwide gross",
     tags: ["movies"],

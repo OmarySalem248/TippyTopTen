@@ -1,5 +1,5 @@
 // Which puzzle a date gets. Dates are ISO strings ("2026-12-13"); "now" is always passed in.
-import { LAUNCH_DATE, SCORING } from "../config/scoring.ts";
+import { LAUNCH_DATE, THEMES, type ThemeId } from "../config/scoring.ts";
 import type { DailyPuzzle } from "./types.ts";
 
 const DAY_MS = 86_400_000;
@@ -62,26 +62,27 @@ export function seededRandom(seed: string): () => number {
   };
 }
 
+export type ThemePools = Partial<Record<ThemeId, readonly string[]>>;
+
 /**
- * The puzzle for a date: the scheduled one if there is one, otherwise a deterministic
- * pick from the category pool seeded by the date, so a day is never blank.
+ * The puzzle for a date: the scheduled one if there is one, otherwise for each theme slot
+ * a deterministic pick from that theme's pool, seeded by the date, so a day is never blank.
+ * A theme with an empty pool gives an empty (null) slot. Dates before launch have no
+ * fallback; they are served only if explicitly scheduled.
  */
 export function puzzleForDate(
   date: string,
   schedule: readonly DailyPuzzle[],
-  pool: readonly string[],
-  count: number = SCORING.categoriesPerDay,
-): DailyPuzzle {
+  pools: ThemePools,
+  launchDate: string = LAUNCH_DATE,
+): DailyPuzzle | null {
   const scheduled = schedule.find((p) => p.date === date);
   if (scheduled) return scheduled;
-  if (pool.length < count) {
-    throw new Error(`Category pool has ${pool.length} ids; ${count} are needed.`);
-  }
-  const ids = [...new Set(pool)].sort();
-  const random = seededRandom(date);
-  for (let i = ids.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [ids[i], ids[j]] = [ids[j]!, ids[i]!];
-  }
-  return { date, number: puzzleNumber(date), categoryIds: ids.slice(0, count) };
+  if (date < launchDate) return null;
+  const categoryIds = THEMES.map(({ id }) => {
+    const ids = [...new Set(pools[id] ?? [])].sort();
+    if (ids.length === 0) return null;
+    return ids[Math.floor(seededRandom(`${date}:${id}`)() * ids.length)]!;
+  });
+  return { date, number: puzzleNumber(date, launchDate), categoryIds };
 }

@@ -140,11 +140,11 @@ export async function publishCategory(tx: Tx, question: Question, preview: Previ
 
   await tx`
     insert into categories
-      (id, title, unit, source_name, source_url, source_as_of, tags, status)
+      (id, title, unit, source_name, source_url, source_as_of, tags, status, theme)
     values (${preview.categoryId}, ${question.title}, ${question.unit},
             ${sources.map((s) => s.name as string).join(", ")},
             ${sources.map((s) => s.url as string).join(" ")},
-            ${preview.asOf}, ${question.tags}, 'published')`;
+            ${preview.asOf}, ${question.tags}, 'published', ${question.theme})`;
 
   for (const [i, a] of answers.entries()) {
     await tx`

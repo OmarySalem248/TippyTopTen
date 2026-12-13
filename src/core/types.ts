@@ -22,7 +22,8 @@ export interface Category {
 export interface DailyPuzzle {
   date: string; // ISO date
   number: number; // puzzle #, shown in the share text
-  categoryIds: string[]; // played in order
+  /** One per theme slot, in play order; null while that theme has no content. */
+  categoryIds: (string | null)[];
 }
 
 /** Outcome of checking one guess. */

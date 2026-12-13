@@ -8,8 +8,16 @@ export const SCORING = {
   top5Bonus: 25,
   maxStrikes: 3,
   answersPerCategory: 20,
-  categoriesPerDay: 3,
 };
+
+// A day's slots, in play order. A slot with no content yet is shown as "coming soon".
+export const THEMES = [
+  { id: "pop-culture", label: "Pop culture" },
+  { id: "world", label: "World" },
+  { id: "misc", label: "Miscellaneous" },
+] as const;
+
+export type ThemeId = (typeof THEMES)[number]["id"];
 
 export type ScoringConfig = typeof SCORING;
 

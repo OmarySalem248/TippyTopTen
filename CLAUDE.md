@@ -24,4 +24,7 @@ The full spec is `TippyTopTen architecture and roadmap.md`. Read it before start
 - `npm run import -- wikidata-films` (or `docker compose run --rm import wikidata-films`): fetch and import films
 - `npm run freeze -- box-office-all-time [--as-of YYYY-MM-DD] [--exclude Q1,Q2] [--publish]`: preview, then freeze a dated top 20
 - `npm run test:db`: database tests against the local stack (each test rolls back)
+- `npm run functions`: serve the edge functions (puzzle, guess, reveal, result) with hot reload at http://localhost:54321/functions/v1/
+- `npm run test:api`: HTTP tests against the served functions (fixture day on 2000-01-01, cleaned up afterwards)
+- Edge functions import `src/core` by relative path. They may import only dependency-free modules: use `src/core/api.ts` types, never `schema.ts` (Zod).
 - The Supabase CLI is a dev dependency; run it as `npx supabase ...`. Its config is `supabase/config.jsonc` (CLI v3 format).

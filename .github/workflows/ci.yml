@@ -14,7 +14,7 @@ jobs:
       - name: End-to-end tests
         run: docker compose run --rm e2e
 
-  db:
+  db-and-api:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,7 +23,21 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Start Postgres and apply migrations
-        run: npx supabase db start
+      - name: Start the local Supabase stack and apply migrations
+        run: npx supabase start
       - name: Database tests
         run: npm run test:db
+      - name: Serve edge functions
+        run: |
+          nohup npx supabase functions serve --no-verify-jwt > functions.log 2>&1 &
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:54321/functions/v1/puzzle?date=2000-01-01" || true)
+            if [ "$code" != "000" ] && [ "$code" != "502" ] && [ "$code" != "503" ]; then echo "functions up ($code)"; exit 0; fi
+            sleep 2
+          done
+          cat functions.log; exit 1
+      - name: API tests
+        run: npm run test:api
+      - name: Function logs
+        if: failure()
+        run: cat functions.log

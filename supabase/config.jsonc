@@ -465,6 +465,14 @@
     // },
   },
 
+  // Public game endpoints: players never sign in, so no JWT is required.
+  "functions": {
+    "puzzle": { "verify_jwt": false },
+    "guess": { "verify_jwt": false },
+    "reveal": { "verify_jwt": false },
+    "result": { "verify_jwt": false }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,
