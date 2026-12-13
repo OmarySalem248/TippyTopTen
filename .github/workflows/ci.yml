@@ -50,6 +50,8 @@ jobs:
         if: failure()
         run: |
           cat functions.log
+          docker logs supabase_edge_runtime_tippytopten > runtime.log 2>&1 || true
+          cat runtime.log
           # Also as an annotation, so the tail is readable without opening the full job log.
-          tail -c 4000 functions.log | sed 's/%/%25/g; s/\r//g' | awk '{printf "%s%%0A", $0}' > tail.txt
-          echo "::error title=functions.log tail::$(cat tail.txt)"
+          tail -c 6000 runtime.log | sed 's/%/%25/g; s/\r//g' | awk '{printf "%s%%0A", $0}' > tail.txt
+          echo "::error title=edge runtime log tail::$(cat tail.txt)"
