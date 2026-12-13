@@ -13,3 +13,17 @@ jobs:
         run: docker compose run --rm test
       - name: End-to-end tests
         run: docker compose run --rm e2e
+
+  db:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Start Postgres and apply migrations
+        run: npx supabase db start
+      - name: Database tests
+        run: npm run test:db

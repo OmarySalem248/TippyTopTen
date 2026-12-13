@@ -20,4 +20,8 @@ The full spec is `TippyTopTen architecture and roadmap.md`. Read it before start
 - `docker compose run --rm e2e`: Playwright
 - `docker compose --profile preview up preview`: production build at http://localhost:8080
 - `npm run up` / `npm run down`: local Supabase stack plus the web container
+- `npm run db:reset`: rebuild the local database from `supabase/migrations/` (wipes local data)
+- `npm run import -- wikidata-films` (or `docker compose run --rm import wikidata-films`): fetch and import films
+- `npm run freeze -- box-office-all-time [--as-of YYYY-MM-DD] [--exclude Q1,Q2] [--publish]`: preview, then freeze a dated top 20
+- `npm run test:db`: database tests against the local stack (each test rolls back)
 - The Supabase CLI is a dev dependency; run it as `npx supabase ...`. Its config is `supabase/config.jsonc` (CLI v3 format).
